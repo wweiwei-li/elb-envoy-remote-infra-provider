@@ -1,9 +1,9 @@
 {{- define "elb-envoy-remote-infra-provider.name" -}}
-{{- default .Chart.Name .Values.nameOverride -}}
+{{- default "elb-envoy-remote-infra-provider" .Values.nameOverride -}}
 {{- end -}}
 
 {{- define "elb-envoy-remote-infra-provider.fullname" -}}
-{{- $name := default .Chart.Name .Values.nameOverride -}}
+{{- $name := default "elb-envoy-remote-infra-provider" .Values.nameOverride -}}
 {{- if .Values.fullnameOverride -}}
 {{- .Values.fullnameOverride -}}
 {{- else if contains $name .Release.Name -}}

@@ -1,5 +1,5 @@
 apiVersion: v2
-name: elb-envoy-remote-infra-provider
+name: elb-envoy-remote-infra-provider-chart
 description: Helm chart for elb-envoy-remote-infra-provider, which connects Envoy Gateway to ELB for Envoy (AWS-managed Envoy)
 type: application
 version: 1.0.0

@@ -7,8 +7,8 @@
 #
 #   hack/publish-chart.sh
 #
-# `helm push` always names the repository after the chart (elb-envoy-remote-infra-provider), but the
-# public repository is called ...-chart. So the script copies the chart in four steps:
+# `helm push` always names the repository after the chart, so CHART_REF must end with the chart name.
+# The script copies the chart in four steps:
 #   1. helm push to a staging registry, which names the repository after the chart.
 #   2. oras cp from staging to CHART_REF. It copies by digest, so nothing in the chart changes.
 #   3. helm pull the chart back from CHART_REF.
@@ -47,6 +47,10 @@ release_checks
 check_publish_target "${CHART_REF}"
 chart_name="$(sed -n -E 's/^name:[[:space:]]*(.*)$/\1/p' "${chart_dir}/Chart.yaml")"
 target="${CHART_REF#oci://}"
+if [[ "${target##*/}" != "${chart_name}" ]]; then
+  echo "CHART_REF must end with the chart name (${chart_name}). Tools such as kustomize and Argo CD derive the chart directory from it." >&2
+  exit 1
+fi
 out="_output/release/${tag}"
 package="${out}/${chart_name}-${version}.tgz"
 
