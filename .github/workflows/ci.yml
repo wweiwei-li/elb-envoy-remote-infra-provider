@@ -86,6 +86,24 @@ jobs:
       # Strict MkDocs build, then fail if docs/guide/spec.md isn't up to date.
       - run: make docs-verify
 
+  chart-consumers:
+    name: Chart installs from its registry path
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      # kustomize v5.8.0 calls `helm version -c`, which Helm 4 removed; v5.8.3 works with Helm 4.
+      - run: go install helm.sh/helm/v4/cmd/helm@v4.2.3
+      - run: go install sigs.k8s.io/kustomize/kustomize/v5@v5.8.3
+      # Pushes the chart to a local registry and installs it as Helm and kustomize (Argo CD) users do.
+      - run: hack/check-chart-consumers.sh
+
   govulncheck:
     name: Known vulnerabilities
     runs-on: ubuntu-latest
