@@ -10,6 +10,7 @@ import (
 
 	elbproxyv1alpha1 "github.com/aws/elb-envoy-remote-infra-provider/pkg/api/v1alpha1"
 	"github.com/aws/elb-envoy-remote-infra-provider/pkg/ir"
+	elbproxyutil "github.com/aws/elb-envoy-remote-infra-provider/pkg/util"
 )
 
 // Cache holds the in-memory reconciliation state.
@@ -238,6 +239,39 @@ func (c *Cache) GetELBProxyConfiguration(key string) (*elbproxyv1alpha1.ELBProxy
 	defer c.mu.RUnlock()
 	v, ok := c.elbproxyProxiesByKey[key]
 	return v, ok
+}
+
+// ProxyArn returns the ARN of the AWS proxy for a proxy key, as recorded in the status of the
+// ELBProxyConfiguration attached to it. The key is a Gateway's "namespace/name", or the GatewayClass
+// name for merged gateways. ok is false until the proxy's ARN is known.
+func (c *Cache) ProxyArn(proxyKey string) (string, bool) {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	configKey, ok := c.effectiveProxyByGateway[proxyKey]
+	if !ok || configKey == "" {
+		return "", false
+	}
+	config := c.elbproxyProxiesByKey[configKey]
+	if config == nil {
+		return "", false
+	}
+	kind, namespace, name := elbproxyutil.KindGateway, "", proxyKey
+	if elbproxyutil.IsMergedGatewayKey(proxyKey) {
+		kind = elbproxyutil.KindGatewayClass
+	} else {
+		namespace, name = elbproxyutil.ParseProxyInfraName(proxyKey)
+	}
+	for _, entry := range config.Status.Proxies {
+		ref := entry.GatewayRef
+		refKind := ref.Kind
+		if refKind == "" {
+			refKind = elbproxyutil.KindGateway
+		}
+		if refKind == kind && ref.Namespace == namespace && ref.Name == name && entry.ProxyArn != "" {
+			return entry.ProxyArn, true
+		}
+	}
+	return "", false
 }
 
 // AllELBProxyConfigurations returns a snapshot of all cached ELBProxyConfigurations.
