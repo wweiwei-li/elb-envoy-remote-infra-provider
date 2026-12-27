@@ -53,7 +53,8 @@ type ELBProxyCertificate struct {
 	metav1.TypeMeta   `json:",inline"`
 	metav1.ObjectMeta `json:"metadata,omitempty"`
 
-	Spec   ELBProxyCertificateSpec   `json:"spec,omitempty"`
+	// +kubebuilder:validation:Required
+	Spec   ELBProxyCertificateSpec   `json:"spec"`
 	Status ELBProxyCertificateStatus `json:"status,omitempty"`
 }
 
