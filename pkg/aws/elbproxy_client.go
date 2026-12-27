@@ -25,6 +25,9 @@ type ELBProxyClient interface {
 	UpdateProxyAttributes(ctx context.Context, input UpdateProxyAttributesInput) (*UpdateProxyAttributesOutput, error)
 	UpdateProxyNetworkConfiguration(ctx context.Context, input UpdateProxyNetworkConfigurationInput) (*ProxyDetails, error)
 	UpdateProxyConfiguration(ctx context.Context, input UpdateProxyConfigurationInput) error
+	AssociateCertificate(ctx context.Context, input CertificateAssociationInput) (*CertificateAssociation, error)
+	DisassociateCertificate(ctx context.Context, input CertificateAssociationInput) error
+	ListCertificateAssociations(ctx context.Context, proxyIdentifier string) ([]CertificateAssociation, error)
 }
 
 type elbProxyClient struct {
@@ -186,6 +189,47 @@ func (c *elbProxyClient) UpdateProxyConfiguration(ctx context.Context, input Upd
 	req.CustomerKmsKeyArn = input.CustomerKmsKeyArn
 	_, err := c.inner.UpdateProxyConfiguration(ctx, req)
 	return err
+}
+
+func (c *elbProxyClient) AssociateCertificate(ctx context.Context, input CertificateAssociationInput) (*CertificateAssociation, error) {
+	resp, err := c.inner.AssociateCertificate(ctx, &elbproxy.AssociateCertificateInput{
+		ProxyIdentifier:       &input.ProxyIdentifier,
+		CertificateIdentifier: &input.CertificateIdentifier,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if resp.CertificateAssociation == nil {
+		return nil, nil
+	}
+	association := toCertificateAssociation(*resp.CertificateAssociation)
+	return &association, nil
+}
+
+func (c *elbProxyClient) DisassociateCertificate(ctx context.Context, input CertificateAssociationInput) error {
+	_, err := c.inner.DisassociateCertificate(ctx, &elbproxy.DisassociateCertificateInput{
+		ProxyIdentifier:       &input.ProxyIdentifier,
+		CertificateIdentifier: &input.CertificateIdentifier,
+	})
+	return err
+}
+
+// ListCertificateAssociations returns every certificate association on the proxy, across all pages.
+func (c *elbProxyClient) ListCertificateAssociations(ctx context.Context, proxyIdentifier string) ([]CertificateAssociation, error) {
+	var associations []CertificateAssociation
+	paginator := elbproxy.NewListCertificateAssociationsPaginator(c.inner, &elbproxy.ListCertificateAssociationsInput{
+		ProxyIdentifier: &proxyIdentifier,
+	})
+	for paginator.HasMorePages() {
+		page, err := paginator.NextPage(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, item := range page.Items {
+			associations = append(associations, toCertificateAssociation(item))
+		}
+	}
+	return associations, nil
 }
 
 // Example usage.

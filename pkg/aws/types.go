@@ -242,3 +242,38 @@ type UpdateProxyConfigurationInput struct {
 	BootstrapFile     []byte
 	CustomerKmsKeyArn *string
 }
+
+// CertificateAssociationStatusCode is the state of an ACM certificate association on a proxy.
+// The values are the ELBProxy API status codes.
+type CertificateAssociationStatusCode string
+
+const (
+	CertificateAssociationStatusAssociateInProgress    CertificateAssociationStatusCode = "associate-in-progress"
+	CertificateAssociationStatusActive                 CertificateAssociationStatusCode = "active"
+	CertificateAssociationStatusAssociateFailed        CertificateAssociationStatusCode = "associate-failed"
+	CertificateAssociationStatusDisassociateInProgress CertificateAssociationStatusCode = "disassociate-in-progress"
+)
+
+// CertificateAssociation is one ACM certificate associated with a proxy.
+type CertificateAssociation struct {
+	CertificateArn string
+	Status         CertificateAssociationStatus
+}
+
+// CertificateAssociationStatus is the status of a certificate association.
+type CertificateAssociationStatus struct {
+	Code    CertificateAssociationStatusCode
+	Reasons []CertificateAssociationStatusReason
+}
+
+// CertificateAssociationStatusReason explains a certificate association status.
+type CertificateAssociationStatusReason struct {
+	Code    string
+	Message string
+}
+
+// CertificateAssociationInput identifies a certificate association.
+type CertificateAssociationInput struct {
+	ProxyIdentifier       string
+	CertificateIdentifier string
+}

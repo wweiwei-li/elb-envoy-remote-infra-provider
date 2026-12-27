@@ -37,6 +37,21 @@ func (m *MockELBProxyClient) EXPECT() *MockELBProxyClientMockRecorder {
 	return m.recorder
 }
 
+// AssociateCertificate mocks base method.
+func (m *MockELBProxyClient) AssociateCertificate(arg0 context.Context, arg1 CertificateAssociationInput) (*CertificateAssociation, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "AssociateCertificate", arg0, arg1)
+	ret0, _ := ret[0].(*CertificateAssociation)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// AssociateCertificate indicates an expected call of AssociateCertificate.
+func (mr *MockELBProxyClientMockRecorder) AssociateCertificate(arg0, arg1 interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AssociateCertificate", reflect.TypeOf((*MockELBProxyClient)(nil).AssociateCertificate), arg0, arg1)
+}
+
 // CreateProxy mocks base method.
 func (m *MockELBProxyClient) CreateProxy(arg0 context.Context, arg1 CreateProxyInput) (*ProxyDetails, error) {
 	m.ctrl.T.Helper()
@@ -64,6 +79,20 @@ func (m *MockELBProxyClient) DeleteProxy(arg0 context.Context, arg1 string) erro
 func (mr *MockELBProxyClientMockRecorder) DeleteProxy(arg0, arg1 interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteProxy", reflect.TypeOf((*MockELBProxyClient)(nil).DeleteProxy), arg0, arg1)
+}
+
+// DisassociateCertificate mocks base method.
+func (m *MockELBProxyClient) DisassociateCertificate(arg0 context.Context, arg1 CertificateAssociationInput) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DisassociateCertificate", arg0, arg1)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DisassociateCertificate indicates an expected call of DisassociateCertificate.
+func (mr *MockELBProxyClientMockRecorder) DisassociateCertificate(arg0, arg1 interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DisassociateCertificate", reflect.TypeOf((*MockELBProxyClient)(nil).DisassociateCertificate), arg0, arg1)
 }
 
 // GetProxy mocks base method.
@@ -94,6 +123,21 @@ func (m *MockELBProxyClient) GetProxyAttributes(arg0 context.Context, arg1 GetPr
 func (mr *MockELBProxyClientMockRecorder) GetProxyAttributes(arg0, arg1 interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetProxyAttributes", reflect.TypeOf((*MockELBProxyClient)(nil).GetProxyAttributes), arg0, arg1)
+}
+
+// ListCertificateAssociations mocks base method.
+func (m *MockELBProxyClient) ListCertificateAssociations(arg0 context.Context, arg1 string) ([]CertificateAssociation, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListCertificateAssociations", arg0, arg1)
+	ret0, _ := ret[0].([]CertificateAssociation)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListCertificateAssociations indicates an expected call of ListCertificateAssociations.
+func (mr *MockELBProxyClientMockRecorder) ListCertificateAssociations(arg0, arg1 interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListCertificateAssociations", reflect.TypeOf((*MockELBProxyClient)(nil).ListCertificateAssociations), arg0, arg1)
 }
 
 // ListTagsForResource mocks base method.
