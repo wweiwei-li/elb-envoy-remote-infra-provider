@@ -130,6 +130,21 @@
             }
         },
         {
+            "Sid": "ELBProxyCertificates",
+            "Effect": "Allow",
+            "Action": [
+                "elasticloadbalancing:AssociateCertificate",
+                "elasticloadbalancing:DisassociateCertificate",
+                "elasticloadbalancing:ListCertificateAssociations"
+            ],
+            "Resource": "arn:aws:elasticloadbalancing:*:*:proxy/*",
+            "Condition": {
+                "Null": {
+                    "aws:ResourceTag/gateway.elbproxy.aws/managed-by": "false"
+                }
+            }
+        },
+        {
             "Sid": "WAFAssociateWebACL",
             "Effect": "Allow",
             "Action": "wafv2:AssociateWebACL",

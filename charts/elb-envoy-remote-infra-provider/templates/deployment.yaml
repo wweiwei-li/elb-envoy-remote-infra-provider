@@ -42,6 +42,9 @@ spec:
 {{- if .Values.aws.vpcId }}
             - {{ printf "--sidecar-extra-args=--aws-vpc-id=%s" .Values.aws.vpcId | quote }}
 {{- end }}
+{{- if .Values.certificates.enabled }}
+            - "--sidecar-extra-args=--enable-certificates=true"
+{{- end }}
 {{- range .Values.webhook.sidecar.extraArgs }}
             - {{ printf "--sidecar-extra-args=%s" . | quote }}
 {{- end }}

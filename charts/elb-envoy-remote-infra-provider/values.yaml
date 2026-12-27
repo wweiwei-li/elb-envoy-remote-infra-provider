@@ -45,6 +45,14 @@ env: {}
 rbac:
   serviceAccountName: envoy-gateway
 
+# ACM certificates for Gateway listeners. When enabled, a listener's
+# tls.certificateRefs can name an ELBProxyCertificate, and the sidecar associates
+# its ACM certificate with the Gateway's proxy. Grants the sidecar access to
+# ELBProxyCertificate and, in webhook mode, adds --enable-certificates to the
+# injected sidecar. Envoy Gateway also needs the extensionManager config in
+# k8s/envoy-gateway-values.yaml.
+certificates:
+  enabled: false
 # Sidecar-injection mutating webhook. Off by default; enable it when you can't
 # set Envoy Gateway's Helm values.
 webhook:

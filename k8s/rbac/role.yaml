@@ -27,6 +27,14 @@ rules:
   - apiGroups: [""]
     resources: ["events"]
     verbs: ["create", "patch"]
+  # ELBProxyCertificate CRD (only with --enable-certificates); Envoy Gateway also
+  # watches it as an extension secret resource
+  - apiGroups: ["gateway.elbproxy.aws"]
+    resources:
+      - elbproxycertificates
+      - elbproxycertificates/status
+      - elbproxycertificates/finalizers
+    verbs: ["get", "list", "watch", "update", "patch"]
   # Services managed by the extension (proxy endpoint Services)
   - apiGroups: [""]
     resources: ["services"]

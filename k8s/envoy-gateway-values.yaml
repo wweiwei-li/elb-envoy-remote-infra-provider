@@ -28,6 +28,30 @@ config:
             service:
               unix:
                 path: /var/run/elb-envoy-remote-infra-provider/server.sock
+    # ACM certificates (with certificates.enabled=true in this repo's chart, and
+    # --enable-certificates on the sidecar below). Lets a listener reference an
+    # ELBProxyCertificate in tls.certificateRefs:
+    #
+    #   certificateRefs:
+    #   - group: gateway.elbproxy.aws
+    #     kind: ELBProxyCertificate
+    #     name: app-cert
+    #
+    # Envoy Gateway asks the sidecar through the Secret hook, on the same socket,
+    # how Envoy gets the certificate. Until it is active on the Gateway's proxy,
+    # the listener closes connections. No key material enters the cluster.
+    # extensionManager:
+    #   secretResources:
+    #     - group: gateway.elbproxy.aws
+    #       version: v1alpha1
+    #       kind: ELBProxyCertificate
+    #   hooks:
+    #     xdsTranslator:
+    #       post:
+    #         - Secret
+    #   service:
+    #     unix:
+    #       path: /var/run/elb-envoy-remote-infra-provider/server.sock
 
 deployment:
   pod:
@@ -52,6 +76,7 @@ deployment:
           - --aws-region=<region>
           - --aws-vpc-id=<vpc-id>
           # Any other sidecar flag goes here, e.g. --default-tags=team=a,env=b
+          # - --enable-certificates=true   # ACM certificates, see extensionManager above
         env:
           - name: ENVOY_GATEWAY_NAMESPACE
             value: envoy-gateway-system

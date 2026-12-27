@@ -18,6 +18,16 @@ rules:
       - elbproxyconfigurations/status
       - elbproxyconfigurations/finalizers
     verbs: ["get", "list", "watch", "update", "patch"]
+{{- if .Values.certificates.enabled }}
+  # ELBProxyCertificate: reconciled by the sidecar, and watched by Envoy Gateway
+  # as an extension secret resource.
+  - apiGroups: ["gateway.elbproxy.aws"]
+    resources:
+      - elbproxycertificates
+      - elbproxycertificates/status
+      - elbproxycertificates/finalizers
+    verbs: ["get", "list", "watch", "update", "patch"]
+{{- end }}
   - apiGroups: [""]
     resources: ["services"]
     verbs: ["create", "update", "patch", "delete"]
