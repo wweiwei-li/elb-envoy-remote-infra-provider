@@ -24,7 +24,10 @@ var (
 
 // addKnownTypes registers this group-version's types with the scheme.
 func addKnownTypes(scheme *runtime.Scheme) error {
-	scheme.AddKnownTypes(GroupVersion, &ELBProxyConfiguration{}, &ELBProxyConfigurationList{})
+	scheme.AddKnownTypes(GroupVersion,
+		&ELBProxyConfiguration{}, &ELBProxyConfigurationList{},
+		&ELBProxyCertificate{}, &ELBProxyCertificateList{},
+	)
 	metav1.AddToGroupVersion(scheme, GroupVersion)
 	return nil
 }
