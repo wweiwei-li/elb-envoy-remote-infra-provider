@@ -77,20 +77,21 @@ type ELBProxyCertificateStatus struct {
 	// Conditions describe the ELBProxyCertificate.
 	//
 	// Known condition types:
-	//   - "Ready": True when spec.certificateArn is active on every proxy in Proxies.
+	//   - "Ready": True when spec.certificateArn is active on all proxies listed in Proxies,
+	//     and False while any of them is not yet active, has failed, or when Proxies is empty.
+	//     Each entry in Proxies has its own Ready condition for that proxy alone.
 	//
 	// +optional
 	// +listType=map
 	// +listMapKey=type
 	Conditions []metav1.Condition `json:"conditions,omitempty"`
 
-	// Proxies reports the certificate on each proxy serving a Gateway that references it.
-	//
-	// Envoy Gateway's Secret hook identifies the proxy it translates for, and the controller answers
-	// from the matching entry, so a listener serves only what is active on its own proxy.
-	//
-	// Atomic because the key, gatewayRef, is a struct and a listMapKey must be scalar. Gateways
-	// beyond the maximum are not represented and their listeners stay closed.
+	// Atomic, not a map list: the natural key, gatewayRef, is a struct, and a listMapKey must be a
+	// scalar field. Only the certificate controller writes this list, and it writes all of it.
+
+	// Proxies reports the certificate on each proxy serving a Gateway that references it. A
+	// listener serves only what is active on its own proxy.
+	// At most 32 proxies are listed; listeners on Gateways beyond that stay closed.
 	//
 	// +optional
 	// +listType=atomic

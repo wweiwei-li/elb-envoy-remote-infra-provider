@@ -108,8 +108,8 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.32/#condition-v1-meta) array_ | Conditions describe the ELBProxyCertificate.<br />Known condition types:<br />  - "Ready": True when spec.certificateArn is active on every proxy in Proxies. |  |  |
-| `proxies` _[CertificateProxyStatus](#certificateproxystatus) array_ | Proxies reports the certificate on each proxy serving a Gateway that references it.<br />Envoy Gateway's Secret hook identifies the proxy it translates for, and the controller answers<br />from the matching entry, so a listener serves only what is active on its own proxy.<br />Atomic because the key, gatewayRef, is a struct and a listMapKey must be scalar. Gateways<br />beyond the maximum are not represented and their listeners stay closed. |  | MaxItems: 32 <br /> |
+| `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.32/#condition-v1-meta) array_ | Conditions describe the ELBProxyCertificate.<br />Known condition types:<br />  - "Ready": True when spec.certificateArn is active on all proxies listed in Proxies,<br />    and False while any of them is not yet active, has failed, or when Proxies is empty.<br />    Each entry in Proxies has its own Ready condition for that proxy alone. |  |  |
+| `proxies` _[CertificateProxyStatus](#certificateproxystatus) array_ | Proxies reports the certificate on each proxy serving a Gateway that references it. A<br />listener serves only what is active on its own proxy.<br />At most 32 proxies are listed; listeners on Gateways beyond that stay closed. |  | MaxItems: 32 <br /> |
 | `drainingCertificateArns` _string array_ | DrainingCertificateArns are previous values of spec.certificateArn that are still associated<br />with a proxy and are disassociated once the current one is active everywhere. |  |  |
 | `observedGeneration` _integer_ | ObservedGeneration reflects the generation of the most recently observed ELBProxyCertificate. |  |  |
 
