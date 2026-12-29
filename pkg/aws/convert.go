@@ -163,6 +163,20 @@ func toProxyStatus(s *elbproxytypes.ProxyStatus) ProxyStatus {
 	return ps
 }
 
+func toCertificateAssociation(a elbproxytypes.CertificateAssociation) CertificateAssociation {
+	out := CertificateAssociation{CertificateArn: awssdk.ToString(a.CertificateArn)}
+	if s := a.Status; s != nil {
+		out.Status.Code = CertificateAssociationStatusCode(s.Code)
+		for _, r := range s.Reasons {
+			out.Status.Reasons = append(out.Status.Reasons, CertificateAssociationStatusReason{
+				Code:    awssdk.ToString(r.Code),
+				Message: awssdk.ToString(r.Message),
+			})
+		}
+	}
+	return out
+}
+
 func toConfigurationMetadata(cm *elbproxytypes.ConfigurationMetadata) *ConfigurationMetadata {
 	if cm == nil {
 		return nil
