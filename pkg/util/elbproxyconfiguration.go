@@ -51,6 +51,25 @@ func IsMergedGatewayKey(key string) bool {
 	return !strings.Contains(key, "/")
 }
 
+// GatewayRefFromProxyKey maps a proxy key to the GatewayReference used in status: a merged key
+// (no "/") is a GatewayClass, otherwise the key is a Gateway's "namespace/name".
+func GatewayRefFromProxyKey(key string) elbproxyv1alpha1.GatewayReference {
+	if IsMergedGatewayKey(key) {
+		return elbproxyv1alpha1.GatewayReference{Kind: KindGatewayClass, Name: key}
+	}
+	ns, name := ParseProxyInfraName(key)
+	return elbproxyv1alpha1.GatewayReference{Kind: KindGateway, Namespace: ns, Name: name}
+}
+
+// ProxyKeyFromGatewayRef maps a GatewayReference in status back to its proxy key, the reverse of
+// GatewayRefFromProxyKey.
+func ProxyKeyFromGatewayRef(ref elbproxyv1alpha1.GatewayReference) string {
+	if ref.Kind == KindGatewayClass {
+		return ref.Name
+	}
+	return ref.Namespace + "/" + ref.Name
+}
+
 // IsMergedGatewayProxyInfra reports whether infra belongs to a merged-gateway fleet.
 // Checks the owning-gatewayclass metadata label first; falls back to IsMergedGatewayKey.
 func IsMergedGatewayProxyInfra(infra *ir.Infra) bool {

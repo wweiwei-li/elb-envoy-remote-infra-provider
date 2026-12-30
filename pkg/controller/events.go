@@ -18,3 +18,18 @@ const (
 	// proxy is still being deleted; a new proxy is created once it is gone.
 	GatewayEventReasonWaitingForProxyDeletion = "WaitingForProxyDeletion"
 )
+
+// ELBProxyCertificate events, emitted when a proxy's state for the certificate changes.
+const (
+	// CertificateEventReasonAssociated is emitted when the certificate becomes active on a proxy.
+	CertificateEventReasonAssociated = "Associated"
+	// CertificateEventReasonAssociationFailed is emitted when the ELBProxy API reports the
+	// association with a proxy as failed.
+	CertificateEventReasonAssociationFailed = "AssociationFailed"
+	// CertificateEventReasonDisassociated is emitted when a certificate is removed from a proxy:
+	// after a swap, when a Gateway stops using it, or on delete.
+	CertificateEventReasonDisassociated = "Disassociated"
+	// CertificateEventReasonDisassociationFailed is emitted when removing a certificate from a proxy
+	// fails; the reconciler retries.
+	CertificateEventReasonDisassociationFailed = "DisassociationFailed"
+)
