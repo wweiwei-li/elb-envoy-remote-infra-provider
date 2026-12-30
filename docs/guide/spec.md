@@ -8,6 +8,7 @@
 
 
 ### Resource Types
+- [ELBProxyCertificate](#elbproxycertificate)
 - [ELBProxyConfiguration](#elbproxyconfiguration)
 
 
@@ -27,6 +28,90 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `key` _string_ |  |  |  |
 | `value` _string_ |  |  |  |
+
+
+#### CertificateProxyStatus
+
+
+
+CertificateProxyStatus reports the certificate on one proxy.
+
+
+
+_Appears in:_
+- [ELBProxyCertificateStatus](#elbproxycertificatestatus)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `gatewayRef` _[GatewayReference](#gatewayreference)_ | GatewayRef identifies the Gateway the proxy serves, or the GatewayClass for merged gateways,<br />as in ELBProxyConfiguration status. |  | Required: \{\} <br /> |
+| `proxyArn` _string_ | ProxyArn is the ARN of the proxy. Empty until the proxy exists. |  |  |
+| `servingCertificateArn` _string_ | ServingCertificateArn is the certificate the proxy's listeners use for this resource: the<br />current certificate once it is active, or during a swap the previous one. Empty while no<br />certificate is active, in which case those listeners close connections. |  |  |
+| `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.32/#condition-v1-meta) array_ | Conditions describe spec.certificateArn on this proxy.<br />Known condition types:<br />  - "Ready": True when spec.certificateArn is active on the proxy. |  |  |
+
+
+#### ELBProxyCertificate
+
+
+
+ELBProxyCertificate makes an AWS Certificate Manager (ACM) certificate available to Gateway
+listeners served by ELB proxies.
+
+A listener references it from tls.certificateRefs by group and kind:
+
+	certificateRefs:
+	- group: gateway.elbproxy.aws
+	  kind: ELBProxyCertificate
+	  name: app-cert
+
+The controller associates the certificate with the proxy of every Gateway that references it.
+Envoy Gateway is given only the certificate ARN; the private key never enters the cluster.
+
+
+
+
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `apiVersion` _string_ | `gateway.elbproxy.aws/v1alpha1` | | |
+| `kind` _string_ | `ELBProxyCertificate` | | |
+| `metadata` _[ObjectMeta](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.32/#objectmeta-v1-meta)_ | Refer to Kubernetes API documentation for fields of `metadata`. |  |  |
+| `spec` _[ELBProxyCertificateSpec](#elbproxycertificatespec)_ |  |  | Required: \{\} <br /> |
+| `status` _[ELBProxyCertificateStatus](#elbproxycertificatestatus)_ |  |  |  |
+
+
+#### ELBProxyCertificateSpec
+
+
+
+ELBProxyCertificateSpec defines the certificate to serve.
+
+
+
+_Appears in:_
+- [ELBProxyCertificate](#elbproxycertificate)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `certificateArn` _string_ | CertificateArn is the ARN of an ACM certificate in the same Region as the proxies.<br />Changing it swaps the certificate: each proxy keeps serving the previous certificate until<br />the new one is active on every proxy, then the previous one is disassociated. |  | MaxLength: 2048 <br />MinLength: 20 <br />Pattern: `^arn:[a-z-]+:acm:[a-z0-9-]+:[0-9]\{12\}:certificate/.+$` <br />Required: \{\} <br /> |
+
+
+#### ELBProxyCertificateStatus
+
+
+
+ELBProxyCertificateStatus reports where the certificate is associated.
+
+
+
+_Appears in:_
+- [ELBProxyCertificate](#elbproxycertificate)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.32/#condition-v1-meta) array_ | Conditions describe the ELBProxyCertificate.<br />Known condition types:<br />  - "Ready": True when spec.certificateArn is active on all proxies listed in Proxies,<br />    and False while any of them is not yet active, has failed, or when Proxies is empty.<br />    Each entry in Proxies has its own Ready condition for that proxy alone. |  |  |
+| `proxies` _[CertificateProxyStatus](#certificateproxystatus) array_ | Proxies reports the certificate on each proxy serving a Gateway that references it. A<br />listener serves only what is active on its own proxy.<br />At most 32 proxies are listed; listeners on Gateways beyond that stay closed. |  | MaxItems: 32 <br /> |
+| `drainingCertificateArns` _string array_ | DrainingCertificateArns are previous values of spec.certificateArn that are still associated<br />with a proxy and are disassociated once the current one is active everywhere. |  |  |
+| `observedGeneration` _integer_ | ObservedGeneration reflects the generation of the most recently observed ELBProxyCertificate. |  |  |
 
 
 #### ELBProxyConfiguration
@@ -107,6 +192,7 @@ A merged GatewayClass uses Kind "GatewayClass" and the class name.
 
 
 _Appears in:_
+- [CertificateProxyStatus](#certificateproxystatus)
 - [ProxyStatusEntry](#proxystatusentry)
 
 | Field | Description | Default | Validation |
