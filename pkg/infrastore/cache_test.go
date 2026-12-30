@@ -650,3 +650,36 @@ func TestCache_PendingDeletion(t *testing.T) {
 		assert.True(t, c.HasPendingDeletionsExcluding(nil))
 	})
 }
+
+func TestCache_ProxyArn(t *testing.T) {
+	const (
+		gatewayArn = "arn:aws:elbproxy:us-east-1:111122223333:proxy/gw:1"
+		mergedArn  = "arn:aws:elbproxy:us-east-1:111122223333:proxy/eg:1"
+	)
+	c := New()
+	c.SetELBProxyConfiguration("default/config", &elbproxyv1alpha1.ELBProxyConfiguration{
+		Status: elbproxyv1alpha1.ELBProxyConfigurationStatus{
+			Proxies: []elbproxyv1alpha1.ProxyStatusEntry{
+				{GatewayRef: elbproxyv1alpha1.GatewayReference{Namespace: "default", Name: "gw"}, ProxyArn: gatewayArn},
+				{GatewayRef: elbproxyv1alpha1.GatewayReference{Kind: "GatewayClass", Name: "eg"}, ProxyArn: mergedArn},
+				{GatewayRef: elbproxyv1alpha1.GatewayReference{Kind: "Gateway", Namespace: "default", Name: "pending"}},
+			},
+		},
+	})
+	for _, key := range []string{"default/gw", "eg", "default/pending"} {
+		c.SetEffectiveProxy(key, "default/config")
+	}
+
+	got, ok := c.ProxyArn("default/gw")
+	assert.True(t, ok)
+	assert.Equal(t, gatewayArn, got)
+
+	got, ok = c.ProxyArn("eg")
+	assert.True(t, ok, "a merged GatewayClass key matches its GatewayClass entry")
+	assert.Equal(t, mergedArn, got)
+
+	_, ok = c.ProxyArn("default/pending")
+	assert.False(t, ok, "an entry without an ARN is not known yet")
+	_, ok = c.ProxyArn("default/unattached")
+	assert.False(t, ok, "a key with no attached configuration has no ARN")
+}
