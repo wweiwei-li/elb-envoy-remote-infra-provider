@@ -124,6 +124,11 @@ func NewInfra(ctx context.Context, cloudCfg elbproxyaws.CloudConfig, clusterName
 	}, nil
 }
 
+// ELBProxyClient returns the ELBProxy API client, shared with the certificate controller.
+func (i *Infra) ELBProxyClient() elbproxyaws.ELBProxyClient {
+	return i.elbProxyClient
+}
+
 func (i *Infra) CreateOrUpdateProxyInfra(ctx context.Context, elbProxyInfra *elbproxyir.ELBProxyInfra) (*elbproxyaws.ProxyDetails, error) {
 	if elbProxyInfra == nil {
 		return nil, errors.New("elbproxyInfra is nil")

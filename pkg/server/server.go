@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 
+	extpb "github.com/envoyproxy/gateway/proto/extension"
 	pb "github.com/envoyproxy/gateway/proto/remoteinfra"
 	"google.golang.org/grpc"
 
@@ -60,6 +61,9 @@ type ELBProxyServer struct {
 	gatewayKeyCh     controller.GatewayEventCh
 	logger           logging.Logger
 	cfg              Config
+
+	// certificateService, when set, is served on the same socket. See WithCertificateService.
+	certificateService *CertificateServer
 }
 
 func NewELBProxyServer(
@@ -85,6 +89,14 @@ func NewELBProxyServer(
 	}
 }
 
+// WithCertificateService serves Envoy Gateway's extension service on the same socket, so one
+// socket serves both the remote infrastructure provider and certificate resolution. Envoy Gateway's
+// provider.custom.infrastructure.remote.service and extensionManager.service both point at it.
+func (s *ELBProxyServer) WithCertificateService(cert *CertificateServer) *ELBProxyServer {
+	s.certificateService = cert
+	return s
+}
+
 func (s *ELBProxyServer) Start(ctx context.Context) error {
 	lis, err := s.listen()
 	if err != nil {
@@ -93,6 +105,10 @@ func (s *ELBProxyServer) Start(ctx context.Context) error {
 
 	grpcServer := grpc.NewServer()
 	pb.RegisterEnvoyGatewayRemoteInfrastructureProviderServer(grpcServer, s)
+	if s.certificateService != nil {
+		extpb.RegisterEnvoyGatewayExtensionServer(grpcServer, s.certificateService)
+		s.logger.Info("registered certificate extension service")
+	}
 	s.logger.Info("gRPC server listening", "socket", s.cfg.SocketPath)
 
 	go func() {

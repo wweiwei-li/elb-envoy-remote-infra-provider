@@ -23,6 +23,7 @@ const (
 	flagServerSocketMode        = "server-socket-mode"
 	flagDefaultTags             = "default-tags"
 	flagExternalManagedTags     = "external-managed-tags"
+	flagEnableCertificates      = "enable-certificates"
 
 	flagEnableSidecarWebhook   = "enable-sidecar-webhook"
 	flagWebhookBindPort        = "webhook-bind-port"
@@ -69,6 +70,9 @@ type ControllerConfig struct {
 	// ExternalManagedTags is a list of AWS tag keys that are managed externally.
 	// The controller will not add, update, or remove these tag keys during reconciliation.
 	ExternalManagedTags []string
+	// EnableCertificates turns on ELBProxyCertificate reconciliation and serves Envoy Gateway's
+	// extension service, which resolves listener certificateRefs to ACM certificate ARNs.
+	EnableCertificates bool
 
 	// WebhookConfig holds the sidecar-injection mutating webhook settings.
 	WebhookConfig WebhookConfig
@@ -109,6 +113,7 @@ func (cfg *ControllerConfig) BindFlags(fs *pflag.FlagSet) {
 	fs.Uint32Var(&cfg.ServerSocketMode, flagServerSocketMode, 0o660, "File mode (octal) applied to the UDS socket file")
 	fs.StringToStringVar(&cfg.DefaultTags, flagDefaultTags, nil, "Default AWS tags applied to all proxy resources (key=value pairs)")
 	fs.StringSliceVar(&cfg.ExternalManagedTags, flagExternalManagedTags, nil, "AWS tag keys managed externally; the controller will not add, update, or remove these keys")
+	fs.BoolVar(&cfg.EnableCertificates, flagEnableCertificates, false, "Reconcile ELBProxyCertificate resources and serve the Envoy Gateway extension service that resolves them to ACM certificate ARNs")
 
 	fs.BoolVar(&cfg.WebhookConfig.Enable, flagEnableSidecarWebhook, false, "Enable the mutating admission webhook that injects the elb-envoy-remote-infra-provider sidecar into the envoy-gateway pod")
 	fs.IntVar(&cfg.WebhookConfig.BindPort, flagWebhookBindPort, 9443, "Port the webhook server binds to")

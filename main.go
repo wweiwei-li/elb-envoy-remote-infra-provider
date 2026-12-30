@@ -130,6 +130,16 @@ func run(ctx context.Context, cfg *config.ControllerConfig) error {
 		SocketPath: cfg.ServerSocketPath,
 		SocketMode: os.FileMode(cfg.ServerSocketMode),
 	})
+
+	if cfg.EnableCertificates {
+		certRec := controller.NewCertificateReconciler(mgr.GetClient(), infraManager.ELBProxyClient(), cache, logger)
+		if err := certRec.SetupWithManager(ctx, mgr); err != nil {
+			return fmt.Errorf("failed to register certificate controller: %w", err)
+		}
+		grpcServer.WithCertificateService(server.NewCertificateServer(logger))
+		setupLog.Info("certificate support enabled")
+	}
+
 	go func() {
 		if err := grpcServer.Start(ctx); err != nil {
 			setupLog.Error(err, "gRPC server exited")
