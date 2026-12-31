@@ -603,3 +603,52 @@ func TestCertificateReconciler_SpecChangedDuringStatusRetry(t *testing.T) {
 	assert.NotEqual(t, cert.Generation, cert.Status.ObservedGeneration, "the new generation is not marked reconciled")
 	assert.Empty(t, cert.Status.Proxies)
 }
+
+// TestCertificateReconciler_SpecChangedBeforeStatusRead covers a spec change from ARN A to B that
+// lands after the reconcile read the certificate and before it reads it again to write status. The
+// status must stay as it was, still serving A at its old generation, so the hook keeps serving A
+// until a reconcile for B writes status, rather than closing the listener.
+func TestCertificateReconciler_SpecChangedBeforeStatusRead(t *testing.T) {
+	cert := knownProxyCertificate()
+	cert.Generation = 1
+	cert.Status.ObservedGeneration = 1
+	env := newCertificateTestEnv(t, "default/gw", testGatewayRef, cert, testCertificateGateway("default"))
+	env.elbProxy.newCode = elbproxyaws.CertificateAssociationStatusActive
+	env.elbProxy.associations[testProxyArn] = map[string]elbproxyaws.CertificateAssociationStatusCode{
+		testCertArn: elbproxyaws.CertificateAssociationStatusActive,
+	}
+	key := types.NamespacedName{Namespace: "default", Name: "app-cert"}
+	gets, patches := 0, 0
+	env.rec.client = interceptor.NewClient(env.client.(client.WithWatch), interceptor.Funcs{
+		Get: func(ctx context.Context, c client.WithWatch, k client.ObjectKey, obj client.Object, opts ...client.GetOption) error {
+			if _, ok := obj.(*elbproxyv1alpha1.ELBProxyCertificate); ok {
+				gets++
+				if gets == 2 {
+					// The second read is the status write's; the spec moves to B just before it.
+					live := &elbproxyv1alpha1.ELBProxyCertificate{}
+					require.NoError(t, c.Get(ctx, k, live))
+					live.Spec.CertificateArn = testCertArn2
+					live.Generation++
+					require.NoError(t, c.Update(ctx, live))
+				}
+			}
+			return c.Get(ctx, k, obj, opts...)
+		},
+		SubResourcePatch: func(ctx context.Context, c client.Client, sub string, obj client.Object, patch client.Patch, opts ...client.SubResourcePatchOption) error {
+			patches++
+			return c.SubResource(sub).Patch(ctx, obj, patch, opts...)
+		},
+	})
+
+	_, err := env.rec.Reconcile(context.Background(), reconcile.Request{NamespacedName: key})
+	require.NoError(t, err)
+
+	got := &elbproxyv1alpha1.ELBProxyCertificate{}
+	require.NoError(t, env.client.Get(context.Background(), key, got))
+	require.Equal(t, 2, gets, "the spec changed between the reconcile read and the status read")
+	assert.Zero(t, patches, "status computed for A is not written once the spec is B")
+	assert.Equal(t, testCertArn2, got.Spec.CertificateArn)
+	assert.Equal(t, int64(1), got.Status.ObservedGeneration, "status still describes generation 1")
+	require.Len(t, got.Status.Proxies, 1)
+	assert.Equal(t, testCertArn, got.Status.Proxies[0].ServingCertificateArn, "A keeps serving until B is reconciled")
+}
