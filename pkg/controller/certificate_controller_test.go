@@ -572,3 +572,34 @@ func TestCertificateReconciler_StatusPatchErrors(t *testing.T) {
 		})
 	}
 }
+
+func TestCertificateReconciler_SpecChangedDuringStatusRetry(t *testing.T) {
+	env := newCertificateTestEnv(t, "default/gw", testGatewayRef, testCertificate(testCertArn), testCertificateGateway("default"))
+	env.elbProxy.newCode = elbproxyaws.CertificateAssociationStatusActive
+	key := types.NamespacedName{Namespace: "default", Name: "app-cert"}
+	attempts := 0
+	env.rec.client = interceptor.NewClient(env.client.(client.WithWatch), interceptor.Funcs{
+		SubResourcePatch: func(ctx context.Context, c client.Client, sub string, obj client.Object, patch client.Patch, opts ...client.SubResourcePatchOption) error {
+			attempts++
+			if attempts == 1 {
+				// The spec changes after the reconcile read it, then the first patch conflicts.
+				live := &elbproxyv1alpha1.ELBProxyCertificate{}
+				require.NoError(t, c.Get(ctx, key, live))
+				live.Spec.CertificateArn = testCertArn2
+				live.Generation++
+				require.NoError(t, c.Update(ctx, live))
+				return apierrors.NewConflict(schema.GroupResource{Resource: "elbproxycertificates"}, key.Name, errors.New("stale"))
+			}
+			return c.SubResource(sub).Patch(ctx, obj, patch, opts...)
+		},
+	})
+
+	_, err := env.rec.Reconcile(context.Background(), reconcile.Request{NamespacedName: key})
+	require.NoError(t, err)
+
+	cert := &elbproxyv1alpha1.ELBProxyCertificate{}
+	require.NoError(t, env.client.Get(context.Background(), key, cert))
+	assert.Equal(t, 1, attempts, "the retry does not patch status computed for the old spec")
+	assert.NotEqual(t, cert.Generation, cert.Status.ObservedGeneration, "the new generation is not marked reconciled")
+	assert.Empty(t, cert.Status.Proxies)
+}

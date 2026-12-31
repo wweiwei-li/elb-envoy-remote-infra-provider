@@ -42,6 +42,12 @@ func (r *CertificateReconciler) patchStatus(ctx context.Context, cert *elbproxyv
 	if err := r.client.Get(ctx, client.ObjectKeyFromObject(cert), live); err != nil {
 		return client.IgnoreNotFound(err)
 	}
+	// The status was computed for cert's generation. If the spec has changed since, writing it would
+	// mark the new generation reconciled with results for the old one; the spec change requeues the
+	// certificate, and that reconcile writes the status.
+	if live.Generation != cert.Generation {
+		return nil
+	}
 	base := live.DeepCopy()
 
 	// Keep each proxy's condition transition time when its state is unchanged.
@@ -59,9 +65,9 @@ func (r *CertificateReconciler) patchStatus(ctx context.Context, cert *elbproxyv
 	}
 	slices.Sort(drainingArns)
 	live.Status.DrainingCertificateArns = drainingArns
-	live.Status.ObservedGeneration = live.Generation
+	live.Status.ObservedGeneration = cert.Generation
 	status, reason, message := readyCondition(proxies)
-	setCertificateCondition(&live.Status.Conditions, status, reason, message, live.Generation)
+	setCertificateCondition(&live.Status.Conditions, status, reason, message, cert.Generation)
 
 	if apiequality.Semantic.DeepEqual(base.Status, live.Status) {
 		return nil
