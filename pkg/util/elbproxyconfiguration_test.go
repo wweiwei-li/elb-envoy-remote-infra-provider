@@ -450,3 +450,20 @@ func TestResolveEffectiveProxy_ClassScoped_NamespaceGated_MergedGateway(t *testi
 		assert.Nil(t, got)
 	})
 }
+
+func TestGatewayRefFromProxyKey(t *testing.T) {
+	tests := []struct {
+		key  string
+		want elbproxyv1alpha1.GatewayReference
+	}{
+		{key: "default/gw", want: elbproxyv1alpha1.GatewayReference{Kind: KindGateway, Namespace: "default", Name: "gw"}},
+		{key: "eg", want: elbproxyv1alpha1.GatewayReference{Kind: KindGatewayClass, Name: "eg"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.key, func(t *testing.T) {
+			got := GatewayRefFromProxyKey(tt.key)
+			assert.Equal(t, tt.want, got)
+			assert.Equal(t, tt.key, ProxyKeyFromGatewayRef(got), "round trip")
+		})
+	}
+}

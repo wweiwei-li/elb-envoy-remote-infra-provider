@@ -21,22 +21,6 @@ import (
 	elbproxyutil "github.com/aws/elb-envoy-remote-infra-provider/pkg/util"
 )
 
-// gatewayRefFromKey maps a gateway key to its GatewayReference. A merged key (no "/") is a GatewayClass.
-func gatewayRefFromKey(key string) elbproxyv1alpha1.GatewayReference {
-	if elbproxyutil.IsMergedGatewayKey(key) {
-		return elbproxyv1alpha1.GatewayReference{
-			Kind: elbproxyutil.KindGatewayClass,
-			Name: key,
-		}
-	}
-	ns, name := elbproxyutil.ParseProxyInfraName(key)
-	return elbproxyv1alpha1.GatewayReference{
-		Kind:      elbproxyutil.KindGateway,
-		Namespace: ns,
-		Name:      name,
-	}
-}
-
 // programmedConditionFor maps a proxy status code to the Programmed condition.
 // ok is false for transient codes, which keep the existing condition.
 func programmedConditionFor(status elbproxyaws.ProxyStatus) (metav1.Condition, bool) {
@@ -116,7 +100,7 @@ func (r *Reconciler) patchStatus(ctx context.Context, key client.ObjectKey, muta
 // patchProxyHealth upserts the Gateway's entry and recomputes the aggregate Programmed condition.
 func (r *Reconciler) patchProxyHealth(ctx context.Context, proxy *elbproxyv1alpha1.ELBProxyConfiguration, key string, details *elbproxyaws.ProxyDetails) error {
 	programmed, programmedKnown := programmedConditionFor(details.Status)
-	ref := gatewayRefFromKey(key)
+	ref := elbproxyutil.GatewayRefFromProxyKey(key)
 	return r.patchStatus(ctx, client.ObjectKeyFromObject(proxy), func(live *elbproxyv1alpha1.ELBProxyConfiguration) {
 		entry := findProxyStatusEntry(live.Status.Proxies, ref)
 		if entry == nil {
@@ -188,7 +172,7 @@ func (r *Reconciler) updateGatewayProxyStatus(ctx context.Context, key string,
 	if err := r.k8sClient.List(ctx, list); err != nil {
 		return fmt.Errorf("list ELBProxyConfigurations: %w", err)
 	}
-	ref := gatewayRefFromKey(key)
+	ref := elbproxyutil.GatewayRefFromProxyKey(key)
 	hasEntry := func(e elbproxyv1alpha1.ProxyStatusEntry) bool { return e.GatewayRef == ref }
 	var errs []error
 	for idx := range list.Items {
@@ -210,7 +194,7 @@ func (r *Reconciler) updateGatewayProxyStatus(ctx context.Context, key string,
 // it no longer resolves to.
 func (r *Reconciler) removeDetachedProxyStatus(ctx context.Context, proxyKey, key string) error {
 	ns, name, _ := strings.Cut(proxyKey, "/")
-	ref := gatewayRefFromKey(key)
+	ref := elbproxyutil.GatewayRefFromProxyKey(key)
 	return r.patchStatus(ctx, client.ObjectKey{Namespace: ns, Name: name}, func(live *elbproxyv1alpha1.ELBProxyConfiguration) {
 		updateProxyStatusEntry(live, ref, removeProxyStatusEntry)
 	})
